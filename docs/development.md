@@ -27,7 +27,7 @@ Run these in the dev shell, from the repository root.
 | ------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | `frappe-test`                                     | Runs the app's tests on a test site, the way CI does                                  |
 | `prek run --all-files`                            | Runs every lint and format hook (ruff, ssort, oxfmt, oxlint and the others)           |
-| `yarn check`                                      | Checks formatting (oxfmt), lint (oxlint) and TypeScript types                         |
+| `pnpm run check`                                  | Checks formatting (oxfmt), lint (oxlint) and TypeScript types                         |
 | `nix run --no-pure-eval .#frappe-init -- --check` | Checks that the files frappe-nix manages are unchanged; it prints `frappe-nix: clean` |
 
 The tests are Frappe integration tests:
