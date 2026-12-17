@@ -62,3 +62,6 @@ exclude = [".venv/", "node_modules/", ".frappe-nix/", ".dev-dist/", ".devenv/", 
 [tool.test_utils.static-analysis]
 # jwt_auth.*: the old dotted paths kept in hooks.py's override_whitelisted_methods rename shim
 whitelist = ["frappe.*", "jwt_auth.*"]
+
+[tool.frappe-nix.metadata]
+package-manager = "" # app-owned: pnpm is pinned in devEngines.packageManager, which yarn 1 accepts beside the derived yarn.lock
