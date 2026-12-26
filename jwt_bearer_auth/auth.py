@@ -20,8 +20,17 @@ from jwt_bearer_auth.jwt_auth.doctype.jwt_auth_settings.jwt_auth_settings import
 )
 
 JWKS_TIMEOUT_SECONDS = 10
+STANDARD_USERS = ("Administrator", "Guest")
 
 logger = frappe.logger("jwt_auth")
+
+
+def get_user(email: str) -> str | None:
+	"""The ID of the user with this address: the address itself on Frappe 16, any ID on 17.
+
+	Administrator and Guest are left out: they have an address too, and a token must not reach them.
+	"""
+	return frappe.db.get_value("User", {"email": email, "name": ("not in", STANDARD_USERS)})
 
 
 class JWTAuth:
@@ -49,11 +58,11 @@ class JWTAuth:
 		user_email: str | None = self.claims.get("email") if self.claims.get("email") else None
 		if user_email:
 			# First, check if the user already exists in the User table
-			user_exists_in_db = frappe.db.exists("User", user_email)
+			user = get_user(user_email)
 
-			if user_exists_in_db:
+			if user:
 				# User exists, just login
-				frappe.local.login_manager.login_as(user_email)
+				frappe.local.login_manager.login_as(user)
 			else:
 				# User doesn't exist, check contact and register if needed
 				Contact = frappe.qb.DocType("Contact")
@@ -68,8 +77,8 @@ class JWTAuth:
 				if user_exists and user_exists[0].get("user", False):
 					frappe.local.login_manager.login_as(user_exists[0].get("user"))
 				elif self.settings.enable_user_reg:
-					self.register_user(user_email)
-					frappe.local.login_manager.login_as(user_email)
+					user = self.register_user(user_email)
+					frappe.local.login_manager.login_as(user)
 					if (
 						self.redirect_to
 						and hasattr(frappe, "session")
@@ -82,7 +91,7 @@ class JWTAuth:
 							cache = frappe.cache()
 							if cache:
 								cache.set_value(
-									f"jwt_original_location_{user_email}",
+									f"jwt_original_location_{user}",
 									frappe.local.request.path,
 								)
 
@@ -178,10 +187,11 @@ class JWTAuth:
 			return True
 		return False
 
-	def register_user(self, user_email: str) -> None:
+	def register_user(self, user_email: str) -> str:
+		"""Create the user for this address, unless there is one, and return its ID."""
 		# Check if user already exists to prevent duplicate entry errors
-		if frappe.db.exists("User", user_email):
-			return
+		if existing_user := get_user(user_email):
+			return existing_user
 
 		contact: str | None = frappe.db.get_value(
 			"Contact Email",
@@ -213,11 +223,11 @@ class JWTAuth:
 
 			# Reload contact to get latest version after user.insert() triggers hooks
 			contact_doc.reload()
-			contact_doc.user = user_email
+			contact_doc.user = str(user.name)
 			contact_doc.save(ignore_permissions=True)
 
 			if not first_name:
-				self.redirect_to = f"/update-profile/{user_email}/edit"
+				self.redirect_to = f"/update-profile/{user.name}/edit"
 		else:
 			user = frappe.get_doc(
 				{
@@ -230,11 +240,12 @@ class JWTAuth:
 			)
 			user.insert(ignore_permissions=True)
 
-			self.redirect_to = f"/update-profile/{user_email}/edit"
+			self.redirect_to = f"/update-profile/{user.name}/edit"
 
 		# Registration runs inside the auth hook, usually on a GET, which Frappe rolls back at the end of
 		# the request. Ask for the commit instead of committing mid-request.
 		frappe.local.flags.commit = True
+		return str(user.name)
 
 
 class SessionJWTAuth:

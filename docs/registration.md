@@ -3,7 +3,7 @@ title: New users from a token
 description: How the app creates a Frappe user from a valid token, fills it in from a Contact, asks for a profile, and keeps the user in step with the Contact.
 nav_title: New users
 order: 4
-updated: 2026-10-26
+updated: 2026-12-26
 ---
 
 When **Enable New User Registration** is on, a person whose identity provider lets them in does not need a Frappe user beforehand. The first valid token for a new email creates one, and the person is logged in on the same request.
@@ -14,7 +14,7 @@ The app creates a user when all of these hold:
 
 - **Enable JWT User Auth** and **Enable New User Registration** are on.
 - The request carries a valid token with an `email` claim. See [Sign in with a token](sign-in.md#what-the-app-checks).
-- No user has that email as its ID, and the first Contact found with that email is not linked to a user.
+- No user has that email, and the first Contact found with that email is not linked to a user.
 
 With **Enable New User Registration** off, such a token logs nobody in, and the person stays a guest.
 
@@ -32,7 +32,7 @@ If no Contact has the email, the user is created with the first name `[Change Me
 
 ## Completing the profile
 
-A person asked to complete their profile is sent, on that first request, to Frappe's **Update Profile** form at `/update-profile/<EMAIL>/edit`, where `<EMAIL>` is their address.
+A person asked to complete their profile is sent, on that first request, to Frappe's **Update Profile** form at `/update-profile/<USER_ID>/edit`. On Frappe 16 the user ID is their address.
 
 1. Replace `[Change Me]` in **First Name** with your first name. It is the only required field.
 2. Fill in **Last Name** and any other details you want on your account.

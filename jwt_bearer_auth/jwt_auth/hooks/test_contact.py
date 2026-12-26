@@ -65,13 +65,15 @@ class TestContactOnUpdate(IntegrationTestCase):
 
 	def test_linked_user_gets_the_changed_fields(self) -> None:
 		email = f"contact{random_string(8).lower()}@example.com"
-		frappe.get_doc(
+		user = frappe.get_doc(
 			{"doctype": "User", "email": email, "first_name": "Old", "user_type": "Website User"}
 		).insert(ignore_permissions=True)
-		contact = cast("Contact", frappe.get_doc({"doctype": "Contact", "first_name": "Old", "user": email}))
+		contact = cast(
+			"Contact", frappe.get_doc({"doctype": "Contact", "first_name": "Old", "user": user.name})
+		)
 		contact.insert(ignore_permissions=True)
 
 		contact.first_name = "New"
 		contact.save(ignore_permissions=True)
 
-		self.assertEqual(frappe.db.get_value("User", email, "first_name"), "New")
+		self.assertEqual(frappe.db.get_value("User", user.name, "first_name"), "New")
