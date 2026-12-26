@@ -27,6 +27,6 @@ class TestDemo(IntegrationTestCase):
 		self.assertEqual(settings.get_password("jwt_private_secret"), demo.AUDIENCE)
 		self.assertFalse(frappe.local.flags.commit)
 
-		self.assertEqual(frappe.db.get_value("User", demo.CONTACT["email"], "first_name"), "Dana")
-		self.assertEqual(frappe.db.get_value("User", demo.NEW_EMAIL, "first_name"), "[Change Me]")
+		self.assertEqual(frappe.db.get_value("User", {"email": demo.CONTACT["email"]}, "first_name"), "Dana")
+		self.assertEqual(frappe.db.get_value("User", {"email": demo.NEW_EMAIL}, "first_name"), "[Change Me]")
 		self.assertEqual(frappe.db.count("Contact Email", {"email_id": demo.CONTACT["email"]}), 1)
