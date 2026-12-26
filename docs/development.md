@@ -48,7 +48,11 @@ The token tests sign their own RS256 tokens with a key made for the test and stu
 
 Every pull request runs the shared gates from frappe-nix: `ci / lint`, `ci / typecheck`, `ci / test`, `ci / marketplace` and `ci / pr-policy`, which checks the pull request's title and commits. A pull request that changes `docs/` also runs the `Docs` check, which builds these pages the way [docs.avunu.net](https://docs.avunu.net/jwt-bearer-auth/docs/) does.
 
-Commits follow Conventional Commits. release-please, run by `release.yml` on `develop`, turns them into a release pull request and a changelog; a release moves the `version-16` branch, which is the branch users install. `nightly.yml` runs the integration suites and the screenshot capture every night.
+`develop` follows Frappe's `develop` (17) and makes no releases. `version-16-hotfix` is the Frappe 16 line, and a merged pull request on either branch is [carried to the other](https://docs.avunu.net/frappe-nix/docs/app-standards/ports/).
+
+Send a change to `develop`, unless it only applies to Frappe 16. Fixes, features and documentation are carried over once they merge; dependency and CI changes are not. A breaking change stays on `develop`. Add the `no-port` label before merging to keep a change on one branch.
+
+Commits follow Conventional Commits. release-please, run by `release.yml` on `version-16-hotfix`, turns them into a release pull request and a changelog; a release moves the `version-16` branch, which is the branch users install. `nightly.yml` runs the integration suites and the screenshot capture every night.
 
 ## How it works
 
