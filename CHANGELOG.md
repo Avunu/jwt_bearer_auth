@@ -1,5 +1,12 @@
 # Changelog
 
+## [16.1.1](https://github.com/Avunu/jwt_bearer_auth/compare/v16.1.0...v16.1.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* find users by their email address, not their ID ([#109](https://github.com/Avunu/jwt_bearer_auth/issues/109)) ([0089c4f](https://github.com/Avunu/jwt_bearer_auth/commit/0089c4f10208a19f063dcb595d043c16a2d697c2))
+
 ## [16.1.0](https://github.com/Avunu/jwt_bearer_auth/compare/v16.0.0...v16.1.0) (2026-11-20)
 
 
