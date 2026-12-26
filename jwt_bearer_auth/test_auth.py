@@ -16,6 +16,8 @@ from frappe.tests.classes import IntegrationTestCase
 from frappe.utils import random_string
 from jwt.algorithms import RSAAlgorithm
 
+from jwt_bearer_auth.auth import get_user
+
 if TYPE_CHECKING:
 	from frappe.core.doctype.user.user import User
 	from frappe.utils.redis_wrapper import RedisWrapper
@@ -60,10 +62,10 @@ class TestJWTAuthUserRegistration(IntegrationTestCase):
 		jwt_auth.register_user(test_email)
 
 		# Verify user was created (Frappe lowercases emails)
-		self.assertTrue(frappe.db.exists("User", test_email.lower()))
+		self.assertTrue(get_user(test_email))
 
 		# Verify user properties
-		user: User = cast("User", frappe.get_doc("User", test_email.lower()))
+		user: User = cast("User", frappe.get_doc("User", str(get_user(test_email))))
 		self.assertEqual(user.email.lower(), test_email.lower())
 		self.assertEqual(user.first_name, "[Change Me]")
 		self.assertEqual(user.user_type, "Website User")
@@ -92,15 +94,15 @@ class TestJWTAuthUserRegistration(IntegrationTestCase):
 		jwt_auth.register_user(test_email)
 
 		# Verify user was created with contact data
-		self.assertTrue(frappe.db.exists("User", test_email.lower()))
-		user: User = cast("User", frappe.get_doc("User", test_email.lower()))
+		self.assertTrue(get_user(test_email))
+		user: User = cast("User", frappe.get_doc("User", str(get_user(test_email))))
 		self.assertEqual(user.first_name, "John")
 		self.assertEqual(user.last_name, "Doe")
 		self.assertEqual(user.mobile_no, test_phone)
 
 		# Verify contact is linked to user
 		contact.reload()
-		self.assertEqual(contact.user.lower(), test_email.lower())
+		self.assertEqual(contact.user, user.name)
 
 		# Verify no redirect when contact has first_name
 		self.assertIsNone(jwt_auth.redirect_to)
@@ -135,7 +137,7 @@ class TestJWTAuthUserRegistration(IntegrationTestCase):
 
 		jwt_auth.register_user(test_email)
 
-		user: User = cast("User", frappe.get_doc("User", test_email.lower()))
+		user: User = cast("User", frappe.get_doc("User", str(get_user(test_email))))
 		self.assertEqual(user.user_type, "Website User")
 
 	def test_register_user_does_not_send_welcome_email(self) -> None:
@@ -167,14 +169,14 @@ class TestJWTAuthUserRegistration(IntegrationTestCase):
 		existing_user.insert(ignore_permissions=True)
 
 		# Verify user exists
-		self.assertTrue(frappe.db.exists("User", test_email))
+		self.assertTrue(get_user(test_email))
 
 		# Try to register the same user again - should not raise error
 		jwt_auth.register_user(test_email)
 
 		# Verify user still exists and was not duplicated
-		self.assertTrue(frappe.db.exists("User", test_email))
-		user: User = cast("User", frappe.get_doc("User", test_email))
+		self.assertTrue(get_user(test_email))
+		user: User = cast("User", frappe.get_doc("User", str(get_user(test_email))))
 		# Verify original user data is preserved
 		self.assertEqual(user.first_name, "Existing")
 		self.assertEqual(user.last_name, "User")
@@ -210,10 +212,10 @@ class TestJWTAuthUserRegistration(IntegrationTestCase):
 		jwt_auth.auth()
 
 		# Verify login was called with the existing user
-		mock_login_manager.login_as.assert_called_once_with(test_email)
+		mock_login_manager.login_as.assert_called_once_with(existing_user.name)
 
 		# Verify no duplicate user was created
-		self.assertTrue(frappe.db.exists("User", test_email))
+		self.assertTrue(get_user(test_email))
 
 
 class TestJWTAuthURLGeneration(IntegrationTestCase):
@@ -477,7 +479,7 @@ class TestAuthHook(JWTAuthTestCase):
 		from jwt_bearer_auth.auth import validate_auth
 
 		email = f"jwt{random_string(8).lower()}@example.com"
-		frappe.get_doc(
+		user = frappe.get_doc(
 			{"doctype": "User", "email": email, "first_name": "Jay", "user_type": "Website User"}
 		).insert(ignore_permissions=True)
 		self.as_guest()
@@ -485,7 +487,17 @@ class TestAuthHook(JWTAuthTestCase):
 
 		validate_auth()
 
-		self.login_manager.login_as.assert_called_once_with(email)
+		self.login_manager.login_as.assert_called_once_with(user.name)
+
+	def test_administrators_address_does_not_reach_administrator(self) -> None:
+		"""Administrator has an address like any user, but a token must not log in as it."""
+		email = frappe.db.get_value("User", "Administrator", "email")
+		self.assertTrue(email)
+		for claim in (email, "Administrator", "Guest"):
+			self.auth.claims = {"email": claim}
+			self.auth.auth()
+			self.assertIsNone(get_user(claim))
+		self.login_manager.login_as.assert_not_called()
 
 	def test_validate_auth_ignores_an_invalid_token(self) -> None:
 		from jwt_bearer_auth.auth import validate_auth
@@ -506,17 +518,17 @@ class TestAuthHook(JWTAuthTestCase):
 		"""An email known only as a Contact's secondary address logs in that Contact's user."""
 		user_email = f"jwt{random_string(8).lower()}@example.com"
 		alias = f"alias{random_string(8).lower()}@example.com"
-		frappe.get_doc(
+		user = frappe.get_doc(
 			{"doctype": "User", "email": user_email, "first_name": "Kay", "user_type": "Website User"}
 		).insert(ignore_permissions=True)
-		contact = frappe.get_doc({"doctype": "Contact", "first_name": "Kay", "user": user_email})
+		contact = frappe.get_doc({"doctype": "Contact", "first_name": "Kay", "user": user.name})
 		contact.append("email_ids", {"email_id": alias, "is_primary": 1})
 		contact.insert(ignore_permissions=True)
 		self.auth.claims = {"email": alias}
 
 		self.auth.auth()
 
-		self.login_manager.login_as.assert_called_once_with(user_email)
+		self.login_manager.login_as.assert_called_once_with(user.name)
 
 	def test_unknown_email_without_registration_logs_nobody_in(self) -> None:
 		self.auth.claims = {"email": f"nobody{random_string(8).lower()}@example.com"}
@@ -532,11 +544,12 @@ class TestAuthHook(JWTAuthTestCase):
 
 		self.auth.auth()
 
-		self.assertTrue(frappe.db.exists("User", email))
-		self.login_manager.login_as.assert_called_once_with(email)
+		user = get_user(email)
+		self.assertTrue(user)
+		self.login_manager.login_as.assert_called_once_with(user)
 		self.assertTrue(frappe.local.flags.commit)
-		self.assertEqual(frappe.session.data["jwt_auth_redirect"], f"/update-profile/{email}/edit")
-		cache_key = f"jwt_original_location_{email}"
+		self.assertEqual(frappe.session.data["jwt_auth_redirect"], f"/update-profile/{user}/edit")
+		cache_key = f"jwt_original_location_{user}"
 		self.assertEqual(_cache().get_value(cache_key), "/orders")
 		_cache().delete_value(cache_key)
 
