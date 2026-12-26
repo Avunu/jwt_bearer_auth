@@ -7,11 +7,11 @@
     frappe-nix.url = "github:Avunu/frappe-nix/release";
     nixpkgs.follows = "frappe-nix/nixpkgs";
     frappe = {
-      url = "github:frappe/frappe/version-16";
+      url = "github:frappe/frappe/develop";
       flake = false;
     };
     standards-profile = {
-      url = "github:Avunu/frappe-standards-profile/main";
+      url = "github:Avunu/frappe-standards-profile/release";
       flake = false;
     };
     # frappe-nix:local-begin inputs
@@ -50,7 +50,7 @@
               defaultSite = "jwt-bearer-auth.localhost";
               app = {
                 enable = true;
-                frappeVersion = "version-16";
+                frappeVersion = "develop";
                 inherit (inputs) frappe;
                 siblings = [ ];
               };
