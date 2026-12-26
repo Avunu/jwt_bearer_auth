@@ -12,9 +12,8 @@ For license information, please see license.txt-->
 JWT single sign-on for Frappe via Cloudflare Access or another JWKS provider
 
 [![CI](https://github.com/Avunu/jwt_bearer_auth/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/Avunu/jwt_bearer_auth/actions/workflows/ci.yml)
-[![Latest release](https://img.shields.io/github/v/release/Avunu/jwt_bearer_auth)](https://github.com/Avunu/jwt_bearer_auth/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](license.txt)
-[![Frappe v16](https://img.shields.io/badge/Frappe-v16-blue)](https://github.com/frappe/frappe/tree/version-16)
+[![Frappe v17](https://img.shields.io/badge/Frappe-v17-blue)](https://github.com/frappe/frappe/tree/develop)
 [![Documentation](https://img.shields.io/badge/docs-docs.avunu.net-blue)](https://docs.avunu.net/jwt-bearer-auth/)
 
 <picture>
@@ -52,9 +51,9 @@ Full documentation: [docs.avunu.net/jwt-bearer-auth/docs/](https://docs.avunu.ne
 
 ## Compatibility
 
-| Frappe | Branch       |
-| ------ | ------------ |
-| v16    | `version-16` |
+| Frappe | Branch    |
+| ------ | --------- |
+| v17    | `develop` |
 
 <!-- frappe-nix:end compatibility -->
 
@@ -63,7 +62,7 @@ Full documentation: [docs.avunu.net/jwt-bearer-auth/docs/](https://docs.avunu.ne
 ## Installation
 
 ```bash
-bench get-app https://github.com/Avunu/jwt_bearer_auth --branch version-16
+bench get-app https://github.com/Avunu/jwt_bearer_auth --branch develop
 bench --site <site> install-app jwt_bearer_auth
 ```
 
