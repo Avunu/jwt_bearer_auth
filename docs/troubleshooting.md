@@ -47,7 +47,7 @@ The person reaches the site but stays a guest, or sees Frappe's login page. Chec
 
    It must return JSON with a `keys` list.
 
-5. The token carries an `email` claim, and either a user with that email exists, a Contact with that email is linked to a user, or **Enable New User Registration** is on.
+5. The token carries an `email` claim, and either a user with that email exists, a Contact with that email is linked to a Website User, or **Enable New User Registration** is on.
 6. The token has not expired. A provider whose clock is far from the server's can produce tokens that are not yet valid or already expired.
 
 ### You are locked out of the password login
@@ -79,7 +79,7 @@ The Frappe session ends, but the provider's does not, so its token logs the pers
 ### A new user was not created
 
 - **Enable New User Registration** is off. Turn it on, or create the user by hand.
-- A Contact with that email is already linked to a user. The app logs in that user instead of creating one. See [Which user is logged in](sign-in.md#which-user-is-logged-in).
+- A Contact with that email is already linked to a user. The app logs in that user instead of creating one, or nobody when that user has desk access. See [Which user is logged in](sign-in.md#which-user-is-logged-in).
 
 ### A Contact is still called `[Change Me]`
 

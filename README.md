@@ -38,7 +38,7 @@ Full documentation: [docs.avunu.net/jwt-bearer-auth/docs/](https://docs.avunu.ne
 - **Token login.** On each request from a visitor who is not logged in, the app reads the JWT from the cookie or header you name and logs in the Frappe user whose email the token carries.
 - **Verified tokens.** A token must be RS256, signed by a key from the provider's JWKS endpoint and issued for your application's audience. With no audience set, every token is rejected.
 - **User registration.** When it is on, a valid token for an email with no user creates a Website User, filled in from a Contact with that email where one exists. Without a Contact, or with a Contact that has no first name, the new user is sent to the profile page to complete their details.
-- **Contact login.** A token whose email matches a Contact that is already linked to a user logs in that user.
+- **Contact login.** A token whose email matches a Contact that is already linked to a Website User logs in that user. A user with desk access is logged in by their own email only.
 - **Logout through the provider.** Logging out of the desk or the website ends the Frappe session and then sends the browser to the provider's logout URL, so the provider's session ends too and the next request doesn't log the user straight back in.
 - **Contact sync.** Name, phone, mobile and gender changes on a Contact that is linked to a user are copied to that user. A Contact named `[Change Me]` by registration is renamed once it has a real name.
 
@@ -88,7 +88,7 @@ Every field, example values for Cloudflare Access and everything the app adds to
 
 ## How It Works
 
-- **`auth_hooks`** runs `jwt_bearer_auth.auth.validate_auth` on every request. For a guest with token login on, it reads the token, verifies it with PyJWT against each key from the JWKS URL (RS256 and the audience), and logs in the user its `email` claim names: an existing User, else the user linked to a Contact with that email, else a new Website User when registration is on.
+- **`auth_hooks`** runs `jwt_bearer_auth.auth.validate_auth` on every request. For a guest with token login on, it reads the token, verifies it with PyJWT against each key from the JWKS URL (RS256 and the audience), and logs in the user its `email` claim names: an existing User, else the Website User linked to a Contact with that email, else a new Website User when registration is on.
 - **`after_request`** runs `jwt_bearer_auth.auth.handle_redirects`, which applies the redirect to the provider after logout, the redirect to the profile page after registration, and the login override.
 - **Logout.** `on_logout` records the provider's logout URL. The desk's logout is replaced by a small bundle (`app.bundle.ts`) that calls `jwt_bearer_auth.auth.jwt_logout`; the website's **Log out** calls `jwt_bearer_auth.auth.web_logout`.
 - **Contact sync** is a `doc_events` hook on Contact's `on_update`.
