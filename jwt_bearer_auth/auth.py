@@ -33,6 +33,15 @@ def get_user(email: str) -> str | None:
 	return frappe.db.get_value("User", {"email": email, "name": ("not in", STANDARD_USERS)})
 
 
+def is_website_user(user: str) -> bool:
+	"""Whether a Contact's address may log this user in.
+
+	Many roles can edit a Contact's addresses, so a Contact is no proof of who may use the desk. A user
+	with desk access is logged in by their own address only.
+	"""
+	return frappe.db.get_value("User", user, "user_type") == "Website User"
+
+
 class JWTAuth:
 	path: str | None
 	http_status_code: int | None
@@ -75,7 +84,13 @@ class JWTAuth:
 					.where(ContactEmail.email_id == user_email)
 				).run(as_dict=True)
 				if user_exists and user_exists[0].get("user", False):
-					frappe.local.login_manager.login_as(user_exists[0].get("user"))
+					contact_user = str(user_exists[0].get("user"))
+					if is_website_user(contact_user):
+						frappe.local.login_manager.login_as(contact_user)
+					else:
+						logger.warning(
+							f"not logging in {contact_user} through a Contact: only a website user can be"
+						)
 				elif self.settings.enable_user_reg:
 					user = self.register_user(user_email)
 					frappe.local.login_manager.login_as(user)
