@@ -534,9 +534,7 @@ class TestAuthHook(JWTAuthTestCase):
 		"""A Contact's address never opens a desk account, and registering does not relink the Contact."""
 		user_email = f"jwt{random_string(8).lower()}@example.com"
 		alias = f"alias{random_string(8).lower()}@example.com"
-		user = cast(
-			"User", frappe.get_doc({"doctype": "User", "email": user_email, "first_name": "Lee"})
-		)
+		user = cast("User", frappe.get_doc({"doctype": "User", "email": user_email, "first_name": "Lee"}))
 		user.append("roles", {"role": "System Manager"})
 		user.insert(ignore_permissions=True)
 		self.assertEqual(user.user_type, "System User")
