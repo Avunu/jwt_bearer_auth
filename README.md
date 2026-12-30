@@ -113,7 +113,7 @@ The full list is in [docs/troubleshooting.md](docs/troubleshooting.md#limitation
 
 - Documentation: [docs.avunu.net/jwt-bearer-auth/](https://docs.avunu.net/jwt-bearer-auth/)
 - Bug reports and questions: [GitHub issues](https://github.com/Avunu/jwt_bearer_auth/issues)
-- E-mail: <mail@avu.nu>
+- E-mail: <mail@avunu.net>
 
 <!-- frappe-nix:end support -->
 

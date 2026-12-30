@@ -2,7 +2,7 @@
 # For license information, please see license.txt
 
 app_description = "JWT single sign-on for Frappe via Cloudflare Access or another JWKS provider"
-app_email = "mail@avu.nu"
+app_email = "mail@avunu.net"
 app_include_js = ["app.bundle.js"]
 app_license = "MIT"
 app_name = "jwt_bearer_auth"
