@@ -530,6 +530,26 @@ class TestAuthHook(JWTAuthTestCase):
 
 		self.login_manager.login_as.assert_called_once_with(user.name)
 
+	def test_contact_linked_desk_user_is_not_logged_in(self) -> None:
+		"""A Contact's address never opens a desk account, and registering does not relink the Contact."""
+		user_email = f"jwt{random_string(8).lower()}@example.com"
+		alias = f"alias{random_string(8).lower()}@example.com"
+		user = cast("User", frappe.get_doc({"doctype": "User", "email": user_email, "first_name": "Lee"}))
+		user.append("roles", {"role": "System Manager"})
+		user.insert(ignore_permissions=True)
+		self.assertEqual(user.user_type, "System User")
+		contact = frappe.get_doc({"doctype": "Contact", "first_name": "Lee", "user": user.name})
+		contact.append("email_ids", {"email_id": alias, "is_primary": 1})
+		contact.insert(ignore_permissions=True)
+		self.auth.settings.enable_user_reg = 1
+		self.auth.claims = {"email": alias}
+
+		self.auth.auth()
+
+		self.login_manager.login_as.assert_not_called()
+		self.assertFalse(frappe.db.exists("User", {"email": alias}))
+		self.assertEqual(frappe.db.get_value("Contact", contact.name, "user"), user.name)
+
 	def test_unknown_email_without_registration_logs_nobody_in(self) -> None:
 		self.auth.claims = {"email": f"nobody{random_string(8).lower()}@example.com"}
 		self.auth.auth()

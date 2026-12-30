@@ -38,7 +38,7 @@ A token that fails is ignored: the request goes on as a guest, and no error is s
 A valid token must carry an `email` claim; a token without one logs nobody in. The app looks for a user in this order:
 
 1. A user whose ID is that email. For users created from an email address, the ID is the email.
-2. The first Contact found with that email, when it is linked to a user. That user is logged in, even when its own email is different.
+2. The first Contact found with that email, when it is linked to a user. That user is logged in, even when its own email is different, but only if it is a Website User. A user with desk access is logged in by their own email only: many roles can edit a Contact, so a Contact does not prove who may use the desk. The request goes on as a guest, and no user is created.
 3. When **Enable New User Registration** is on, a new Website User for that email. See [New users from a token](registration.md).
 
 With none of these, the request goes on as a guest.
