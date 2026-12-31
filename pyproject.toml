@@ -1,7 +1,7 @@
 [project]
 name = "jwt_bearer_auth"
 authors = [{ name = "Avunu LLC", email = "mail@avunu.net" }]
-description = "JWT Bearer Authentication"
+description = "JWT single sign-on for Frappe via Cloudflare Access or another JWKS provider"
 requires-python = ">=3.14"
 readme = "README.md"
 dynamic = ["version"]
