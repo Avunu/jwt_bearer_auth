@@ -416,10 +416,11 @@ class TestTokenValidation(JWTAuthTestCase):
 		self.assertFalse(self.auth.is_valid_token(token))
 
 	def test_missing_secret_rejects_every_token(self) -> None:
-		self.auth.settings.jwt_private_secret = ""
-		token = _token(self.key)
-		self.assertFalse(self.auth.is_valid_token(token))
-		self.requests_get.assert_not_called()
+		with patch.object(type(self.auth.settings), "get_password", return_value=None):
+			self.auth.settings.jwt_private_secret = ""
+			token = _token(self.key)
+			self.assertFalse(self.auth.is_valid_token(token))
+			self.requests_get.assert_not_called()
 
 	def test_unsigned_token_is_rejected(self) -> None:
 		token = _unsigned_token({"aud": AUDIENCE, "email": "x@example.com"})
@@ -513,6 +514,19 @@ class TestAuthHook(JWTAuthTestCase):
 		self.auth.claims = {"email": frappe.db.get_value("User", "Administrator", "email")}
 		self.assertIsNone(self.auth.auth())
 		self.login_manager.login_as.assert_not_called()
+
+	def test_user_registered_by_another_request_meanwhile(self) -> None:
+		self.auth.settings.enable_user_reg = 1
+		for error in (frappe.DuplicateEntryError, frappe.UniqueValidationError, frappe.QueryDeadlockError):
+			self.login_manager.login_as.reset_mock()
+			self.auth.claims = {"email": f"{random_string(10).lower()}@example.com"}
+			with (
+				patch.object(self.auth, "register_user", side_effect=[error, "the-user"]),
+				patch.object(frappe.db, "rollback") as rollback,
+			):
+				self.assertEqual(self.auth.auth(), "the-user")
+			rollback.assert_called_once_with()
+			self.login_manager.login_as.assert_called_once_with("the-user")
 
 	def test_validate_auth_ignores_an_invalid_token(self) -> None:
 		from jwt_bearer_auth.auth import validate_auth

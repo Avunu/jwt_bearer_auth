@@ -90,7 +90,7 @@ class JWTAuth:
 				logger.warning("not logging in Administrator or Guest")
 				return None
 			elif self.settings.enable_user_reg:
-				user = self.register_user(self.user_email)
+				user = self.register_user_once(self.user_email)
 			else:
 				return None
 
@@ -195,6 +195,19 @@ class JWTAuth:
 			return False
 		self.claims = claims
 		return True
+
+	def register_user_once(self, user_email: str) -> str:
+		"""Register the user, or find the one another request of the same page registered meanwhile.
+
+		A browser sends several requests at once, and each of them carries a new person's token.
+		"""
+		try:
+			return self.register_user(user_email)
+		except frappe.DuplicateEntryError, frappe.UniqueValidationError, frappe.QueryDeadlockError:
+			# A new transaction, because this one cannot see what the other request has committed.
+			frappe.db.rollback()
+			frappe.clear_messages()
+			return self.register_user(user_email)
 
 	def register_user(self, user_email: str) -> str:
 		"""Create the user for this address, unless there is one, and return its ID."""
