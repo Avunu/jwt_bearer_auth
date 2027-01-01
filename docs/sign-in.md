@@ -3,8 +3,10 @@ title: Sign in with a token
 description: How a request carrying the provider's JWT logs a person in to Frappe, which user it picks, and what the /login override does.
 nav_title: Sign in
 order: 3
-updated: 2026-10-26
+updated: 2026-12-31
 ---
+
+This page describes the **Proxy** mode. For the other one, see [Sign in with OpenID Connect](openid-connect.md); the section on [which user is logged in](#which-user-is-logged-in) holds for both.
 
 With the app set up, people do not sign in to Frappe at all. They sign in at the identity provider, the provider attaches a token to every request it lets through, and the app logs them in to Frappe from that token.
 
@@ -25,9 +27,9 @@ The token check runs at the start of every request, but only when all of these h
 - No logout is under way in the same request.
 - The request carries a token: a cookie named in **JWT Cookie/Header**, or, when there is no such cookie, a header of that name.
 
-The app then decides whether the token is valid. It fetches the provider's keys from the **JWKS URL** and tries each one until one verifies the token. A token passes only when:
+The app then decides whether the token is valid. It takes the provider's keys from the **JWKS URL**, which it keeps for an hour, and tries each one until one verifies the token. A token passes only when:
 
-- It is signed with RS256 by one of those keys. Unsigned tokens and tokens with other algorithms fail.
+- It is signed by one of those keys with a public-key algorithm: RSA, ECDSA or EdDSA. Unsigned tokens and tokens signed with a shared secret fail.
 - Its audience (`aud`) is the value in **JWT Private Secret**. With that field empty, every token fails.
 - It has not expired, when it carries an expiry (`exp`). PyJWT, the library that decodes the token, also checks the not-before (`nbf`) and issued-at (`iat`) times when the token carries them. The issuer (`iss`) is not checked.
 

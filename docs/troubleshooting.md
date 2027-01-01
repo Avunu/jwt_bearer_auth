@@ -3,31 +3,27 @@ title: Limitations and troubleshooting
 description: What JWT Bearer Authentication does not do, and how to find out why a token does not log anyone in.
 nav_title: Troubleshooting
 order: 8
-updated: 2026-10-26
+updated: 2026-12-31
 ---
 
 ## Limitations
 
-- **RS256 and the `email` claim only.** Tokens must be signed with RS256, and only the `email` claim is used to find the user. The issuer (`iss`) is not checked. Expiry is checked when the token carries an `exp` claim, as PyJWT does by default.
-- **No key cache.** The app fetches the JWKS again for every token it checks, with a 10-second timeout, so each sign-in from a token makes one request to the provider. While the JWKS URL cannot be reached, nobody can sign in with a token.
+- **The `email` claim only.** Only the `email` claim is used to find the user, so a person whose email changes at the provider is somebody new to the site until you change it on their User too. In the Proxy mode, the issuer (`iss`) is not checked, and expiry is checked when the token carries an `exp` claim.
 - **One identity provider per site.** The settings hold a single cookie or header name, JWKS URL and audience.
-- **No check that a request came through the provider.** Any client that holds a valid token for your audience can send it in the cookie or header. Keep the site reachable only through the provider.
+- **No check that a request came through the proxy.** In the Proxy mode, any client that holds a valid token for your audience can send it in the cookie or header. Keep the site reachable only through the provider.
 - **Guests only.** The token is read only while a request is not logged in. A person who already has a Frappe session keeps it, even when the provider now sends a token for someone else, until they log out.
 - **New users are Website Users.** Users created from a token have no roles. Give them roles and desk access by hand if they need it.
 - **The first matching Contact.** When several Contacts share an email, the app uses the first one the database returns, both to find a linked user and to fill in a new one.
 - **Back to the path only.** After a new user completes their profile, the app returns them to the path of the page they first asked for, without its query string.
-- **The logout return address.** With **Redirect Param** set, the address added to the **Logout URL** is the logout request's own address, not encoded, and always after a `?`. See [Log out](logout.md#the-address-the-provider-returns-to).
-- **The desk's logout is redirected in the background.** The desk's **Logout** calls `jwt_bearer_auth.auth.jwt_logout`, and the app's own logout hook turns that call's answer into a redirect to the **Logout URL**, which the browser follows inside the background call. See [Log out of the desk](logout.md#log-out-of-the-desk).
-- **Logout always goes to the provider.** Turning **Enable JWT User Auth** off does not stop browser logouts from being redirected to the **Logout URL**. See [Log out](logout.md#with-token-login-turned-off).
 
 ## Troubleshooting
 
-The app shows no error messages of its own. A token that fails any check is ignored, and the request goes on as a guest. It can write two warnings to the `jwt_auth` log, `logs/jwt_auth.log` in the bench directory:
+In the Proxy mode the app shows no error messages of its own. A token that fails any check is ignored, and the request goes on as a guest. It can write two warnings to the `jwt_auth` log, `logs/jwt_auth.log` in the bench directory:
 
 | Warning                                                            | Cause and fix                                                                                                                        |
 | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
 | `JWT Auth Settings has no JWT Private Secret; rejecting the token` | **JWT Private Secret** is empty, so every token is rejected. Enter your application's audience and save.                             |
-| `could not load the JWKS from <URL>: <ERROR>`                      | The server could not fetch or read the **JWKS URL**: wrong address, no outbound access, a timeout, or a reply that is not a key set. |
+| `could not load <URL>: <ERROR>`                                    | The server could not fetch or read the **JWKS URL**: wrong address, no outbound access, a timeout, or a reply that is not a key set. |
 
 > [!NOTE]
 > Frappe's loggers keep warnings only when the `DEV_SERVER` environment variable is set, which `bench start` does. Under a production process manager they keep errors only, so these lines do not appear there. Check the settings by hand instead, as below.
@@ -50,9 +46,21 @@ The person reaches the site but stays a guest, or sees Frappe's login page. Chec
 5. The token carries an `email` claim, and either a user with that email exists, a Contact with that email is linked to a Website User, or **Enable New User Registration** is on.
 6. The token has not expired. A provider whose clock is far from the server's can produce tokens that are not yet valid or already expired.
 
+### "Could not sign you in"
+
+This page belongs to the OpenID Connect mode. The reason is in `logs/jwt_auth.log`, as an error, so a production bench keeps it too.
+
+| The page says                                     | Cause and fix                                                                                                                                                                                                                                                |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The sign-in has expired or could not be completed | The person took longer than 10 minutes, came back in another browser, or the token failed a check, which the log names. `the provider does not say that the email is verified` is explained in [What the app checks](openid-connect.md#what-the-app-checks). |
+| The sign-in service cannot be reached             | The server could not reach the provider, or could not use its answer.                                                                                                                                                                                        |
+| There is no account for ... on this site          | Nobody here has that email, and **Enable New User Registration** is off; or the email is on the Contact of a user with desk access.                                                                                                                          |
+
+A provider that refuses the redirect address shows its own error page. Register the address in [Set it up](openid-connect.md#set-it-up) exactly.
+
 ### You are locked out of the password login
 
-With **Override Frappe Login** on, `/login` sends every guest to the **Login URL**. If that address is wrong, or the provider does not let you in, turn the override off from the bench directory:
+With **Override Frappe Login** on, `/login` sends every guest to the provider. If its settings are wrong, or the provider does not let you in, turn the override off from the bench directory:
 
 ```bash
 bench --site <SITE_NAME> execute frappe.db.set_single_value --args "['JWT Auth Settings', 'enable_login', 0]"
