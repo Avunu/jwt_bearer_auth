@@ -2,5 +2,5 @@
 # For license information, please see license.txt
 
 # x-release-please-start-version
-__version__ = "16.1.1"
+__version__ = "16.2.0"
 # x-release-please-end
