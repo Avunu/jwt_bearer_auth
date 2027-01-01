@@ -357,7 +357,8 @@ def get_oidc_auth() -> SessionJWTAuth:
 	return auth
 
 
-@frappe.whitelist(allow_guest=True, methods=["GET"])
+# Open to guests, who are signing in: it only redirects to the configured provider. Rate limited.
+@frappe.whitelist(allow_guest=True, methods=["GET"])  # nosemgrep: guest-whitelisted-method
 @rate_limit(limit=SIGN_INS_PER_ADDRESS, seconds=SIGN_IN_WINDOW_SECONDS)
 def login(redirect_to: str | None = None) -> None:
 	"""Go to the OpenID Connect provider, for a sign-in button where /login is Frappe's own."""
@@ -369,7 +370,9 @@ def login(redirect_to: str | None = None) -> None:
 	frappe.local.response["location"] = url
 
 
-@frappe.whitelist(allow_guest=True, methods=["GET"])
+# Open to guests, who are signing in: nothing is trusted until oidc.finish_sign_in has checked the state,
+# this browser's cookie and the signed ID token. Rate limited.
+@frappe.whitelist(allow_guest=True, methods=["GET"])  # nosemgrep: guest-whitelisted-method
 @rate_limit(limit=SIGN_INS_PER_ADDRESS, seconds=SIGN_IN_WINDOW_SECONDS)
 def callback(code: str | None = None, state: str | None = None, error: str | None = None) -> None:
 	"""Where the OpenID Connect provider sends the browser back to."""
