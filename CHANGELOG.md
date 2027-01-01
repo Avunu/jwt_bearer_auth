@@ -1,5 +1,25 @@
 # Changelog
 
+## [16.2.0](https://github.com/Avunu/jwt_bearer_auth/compare/v16.1.1...v16.2.0) (2027-01-01)
+
+
+### Features
+
+* sign in with any OpenID Connect provider ([#133](https://github.com/Avunu/jwt_bearer_auth/issues/133)) ([8df913d](https://github.com/Avunu/jwt_bearer_auth/commit/8df913d3905236343521d8aa17289aca7e98b76e))
+* sign in with any OpenID Connect provider ([#136](https://github.com/Avunu/jwt_bearer_auth/issues/136)) ([8df913d](https://github.com/Avunu/jwt_bearer_auth/commit/8df913d3905236343521d8aa17289aca7e98b76e))
+
+
+### Bug Fixes
+
+* **deps:** bump Avunu/site-docs/.github/workflows/check-docs.yml ([5105f48](https://github.com/Avunu/jwt_bearer_auth/commit/5105f4885d161af7e500ae311258be5b249a825b))
+* **deps:** bump Avunu/site-docs/.github/workflows/check-docs.yml ([a953730](https://github.com/Avunu/jwt_bearer_auth/commit/a95373083c3a416b75498b2f2b783484c6390378))
+* **deps:** bump Avunu/site-docs/.github/workflows/check-docs.yml from 0.4.2 to 0.7.0 in the actions group ([#114](https://github.com/Avunu/jwt_bearer_auth/issues/114)) ([a953730](https://github.com/Avunu/jwt_bearer_auth/commit/a95373083c3a416b75498b2f2b783484c6390378))
+* **deps:** bump Avunu/site-docs/.github/workflows/check-docs.yml from 0.7.0 to 0.8.0 in the actions group ([#132](https://github.com/Avunu/jwt_bearer_auth/issues/132)) ([5105f48](https://github.com/Avunu/jwt_bearer_auth/commit/5105f4885d161af7e500ae311258be5b249a825b))
+* **deps:** bump https://github.com/agritheory/test_utils ([1260cfe](https://github.com/Avunu/jwt_bearer_auth/commit/1260cfe2a78224e75527ccb14668c23a9a55ba40))
+* **deps:** bump https://github.com/agritheory/test_utils from v1.31.1 to 1.31.2 in the test-utils group ([#116](https://github.com/Avunu/jwt_bearer_auth/issues/116)) ([1260cfe](https://github.com/Avunu/jwt_bearer_auth/commit/1260cfe2a78224e75527ccb14668c23a9a55ba40))
+* log in through a Contact only for website users ([#126](https://github.com/Avunu/jwt_bearer_auth/issues/126)) ([508f7c6](https://github.com/Avunu/jwt_bearer_auth/commit/508f7c6eed73a4356a088f82f600768b1c36fa4a))
+* log in through a Contact only for website users ([#130](https://github.com/Avunu/jwt_bearer_auth/issues/130)) ([508f7c6](https://github.com/Avunu/jwt_bearer_auth/commit/508f7c6eed73a4356a088f82f600768b1c36fa4a))
+
 ## [16.1.1](https://github.com/Avunu/jwt_bearer_auth/compare/v16.1.0...v16.1.1) (2026-12-26)
 
 
