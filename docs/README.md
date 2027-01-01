@@ -8,9 +8,13 @@ updated: 2026-10-26
 
 When a Frappe site sits behind an identity provider such as Cloudflare Access, people sign in twice: once at the provider and once more with a Frappe password. JWT Bearer Authentication removes the second step. The provider attaches a signed JSON Web Token (JWT) to every request, and the app checks that token and logs in the Frappe user whose email it carries.
 
-It is for teams that already manage their people in an identity provider and want Frappe to trust it. Cloudflare Access is the provider it is built and used with; any provider that signs RS256 tokens and publishes its keys at a JWKS URL works the same way. It runs on Frappe v16 and is free software under the [MIT license](../license.txt).
+It is for teams that already manage their people in an identity provider and want Frappe to trust it. It works with any OpenID Connect provider, and behind a proxy such as Cloudflare Access that attaches a signed token to each request. It runs on Frappe v16 and is free software under the [MIT license](../license.txt).
 
 ## What you get
+
+### Sign-in with OpenID Connect
+
+The site sends people to the provider and takes them back to the page they asked for. It needs only the provider's address and a client ID, and nothing in front of the site. See [Sign in with OpenID Connect](openid-connect.md).
 
 ### Sign-in from the provider's token
 
@@ -30,19 +34,19 @@ Logging out of the desk or the website ends the Frappe session and then sends th
 
 ## Where to start
 
-| You are                                | Read                                                                                                   |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Someone who signs in to the site       | [Sign in with a token](sign-in.md), [New users from a token](registration.md) and [Log out](logout.md) |
-| The administrator setting it up        | [Install and upgrade](install.md), then [Configuration](configuration.md)                              |
-| The administrator when something fails | [Limitations and troubleshooting](troubleshooting.md)                                                  |
-| A developer changing the app           | [Development](development.md)                                                                          |
+| You are                                | Read                                                                                                                          |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Someone who signs in to the site       | [Sign in with a token](sign-in.md), [New users from a token](registration.md) and [Log out](logout.md)                        |
+| The administrator setting it up        | [Install and upgrade](install.md), then [Sign in with OpenID Connect](openid-connect.md) or [Configuration](configuration.md) |
+| The administrator when something fails | [Limitations and troubleshooting](troubleshooting.md)                                                                         |
+| A developer changing the app           | [Development](development.md)                                                                                                 |
 
 ## Requirements
 
 - A bench with Frappe v16. The app declares `frappe >=16.0.0,<17.0.0`. It needs no other Frappe app.
-- An identity provider in front of the site that issues RS256 JWTs carrying an `email` claim and publishes its public keys at a JWKS URL, such as a Cloudflare Access application.
+- An identity provider: either one that speaks OpenID Connect, or one in front of the site that attaches a JWT with an `email` claim and publishes its public keys at a JWKS URL, such as a Cloudflare Access application.
 - The Python packages `PyJWT` and `requests`, which installing the app pulls in.
-- Outbound HTTPS from the Frappe server to the provider's JWKS URL.
+- Outbound HTTPS from the Frappe server to the provider.
 
 ## Source and changes
 
