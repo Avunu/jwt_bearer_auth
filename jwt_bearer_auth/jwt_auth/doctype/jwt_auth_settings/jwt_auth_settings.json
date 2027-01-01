@@ -7,7 +7,12 @@
  "field_order": [
   "parameters_section",
   "enabled",
+  "sign_in_mode",
   "enable_user_reg",
+  "issuer",
+  "client_id",
+  "client_secret",
+  "allow_missing_email_verified",
   "jwt_header",
   "jwks_url",
   "jwt_private_secret",
@@ -27,43 +32,44 @@
    "fieldtype": "Data",
    "in_list_view": 1,
    "label": "JWT Cookie/Header",
-   "mandatory_depends_on": "enabled",
-   "reqd": 1,
-   "width": "800px"
+   "mandatory_depends_on": "eval:doc.enabled && doc.sign_in_mode != 'OpenID Connect'",
+   "width": "800px",
+   "depends_on": "eval:doc.sign_in_mode != 'OpenID Connect'"
   },
   {
    "fieldname": "jwks_url",
    "fieldtype": "Data",
    "in_list_view": 1,
    "label": "JWKS URL",
-   "mandatory_depends_on": "enabled",
-   "reqd": 1,
-   "width": "100%"
+   "mandatory_depends_on": "eval:doc.enabled && doc.sign_in_mode != 'OpenID Connect'",
+   "width": "100%",
+   "depends_on": "eval:doc.sign_in_mode != 'OpenID Connect'"
   },
   {
    "fieldname": "jwt_private_secret",
    "fieldtype": "Password",
    "in_list_view": 1,
    "label": "JWT Private Secret",
-   "mandatory_depends_on": "enabled",
-   "reqd": 1,
-   "width": "100%"
+   "mandatory_depends_on": "eval:doc.enabled && doc.sign_in_mode != 'OpenID Connect'",
+   "width": "100%",
+   "depends_on": "eval:doc.sign_in_mode != 'OpenID Connect'"
   },
   {
    "fieldname": "login_url",
    "fieldtype": "Data",
    "in_list_view": 1,
    "label": "Login URL",
-   "mandatory_depends_on": "enable_login",
-   "reqd": 1,
-   "width": "100%"
+   "mandatory_depends_on": "eval:doc.enabled && doc.sign_in_mode != 'OpenID Connect'",
+   "width": "100%",
+   "depends_on": "eval:doc.sign_in_mode != 'OpenID Connect'"
   },
   {
    "fieldname": "redirect_param",
    "fieldtype": "Data",
    "label": "Redirect Param",
-   "mandatory_depends_on": "enable_login",
-   "width": "100%"
+   "mandatory_depends_on": "eval:doc.enable_login && doc.sign_in_mode != 'OpenID Connect'",
+   "width": "100%",
+   "depends_on": "eval:doc.sign_in_mode != 'OpenID Connect'"
   },
   {
    "default": "1",
@@ -87,19 +93,59 @@
    "fieldname": "logout_url",
    "fieldtype": "Data",
    "label": "Logout URL",
-   "reqd": 1,
-   "width": "100%"
+   "width": "100%",
+   "mandatory_depends_on": "eval:doc.enabled && doc.sign_in_mode != 'OpenID Connect'",
+   "description": "With OpenID Connect, leave this empty to use the address the provider publishes."
   },
   {
    "fieldname": "column_break_sqzs",
    "fieldtype": "Column Break"
+  },
+  {
+   "default": "Proxy",
+   "description": "Proxy: something in front of the site, such as Cloudflare Access, adds a token to every request. OpenID Connect: the site sends people to the provider and back.",
+   "fieldname": "sign_in_mode",
+   "fieldtype": "Select",
+   "label": "Sign-in Mode",
+   "options": "Proxy\nOpenID Connect"
+  },
+  {
+   "depends_on": "eval:doc.sign_in_mode == 'OpenID Connect'",
+   "description": "The provider's address, for example https://auth.example.com. Everything else is read from its /.well-known/openid-configuration.",
+   "fieldname": "issuer",
+   "fieldtype": "Data",
+   "label": "Issuer",
+   "mandatory_depends_on": "eval:doc.enabled && doc.sign_in_mode == 'OpenID Connect'"
+  },
+  {
+   "depends_on": "eval:doc.sign_in_mode == 'OpenID Connect'",
+   "description": "Register this site at the provider with the redirect address https://your-site/api/method/jwt_bearer_auth.auth.callback",
+   "fieldname": "client_id",
+   "fieldtype": "Data",
+   "label": "Client ID",
+   "mandatory_depends_on": "eval:doc.enabled && doc.sign_in_mode == 'OpenID Connect'"
+  },
+  {
+   "depends_on": "eval:doc.sign_in_mode == 'OpenID Connect'",
+   "description": "Leave empty if the provider gave none. Sign-ins are protected with PKCE either way.",
+   "fieldname": "client_secret",
+   "fieldtype": "Password",
+   "label": "Client Secret"
+  },
+  {
+   "default": "0",
+   "depends_on": "eval:doc.sign_in_mode == 'OpenID Connect'",
+   "description": "Only for a provider that proves every email but does not send email_verified. With one that lets people enter any email, this lets them into other people's accounts.",
+   "fieldname": "allow_missing_email_verified",
+   "fieldtype": "Check",
+   "label": "Trust Emails Without email_verified"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2025-11-04 14:17:06.731388",
+ "modified": "2026-12-31 22:30:00.000000",
  "modified_by": "kevin@avu.nu",
  "module": "JWT Auth",
  "name": "JWT Auth Settings",

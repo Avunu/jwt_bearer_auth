@@ -2,7 +2,7 @@
 title: New users from a token
 description: How the app creates a Frappe user from a valid token, fills it in from a Contact, asks for a profile, and keeps the user in step with the Contact.
 nav_title: New users
-order: 4
+order: 5
 updated: 2026-12-26
 ---
 

@@ -12,6 +12,7 @@ from jwt_bearer_auth.auth import JWTAuth
 # Cloudflare Access values for a fictitious team and site; nothing here is ever fetched.
 SETTINGS: dict[str, Any] = {
 	"enabled": 1,
+	"sign_in_mode": "Proxy",
 	"enable_user_reg": 1,
 	# Off, so the demo site's own login page stays reachable for frappe-shots.
 	"enable_login": 0,

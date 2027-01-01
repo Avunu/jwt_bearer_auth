@@ -7,6 +7,7 @@ import random
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any, cast
 from unittest.mock import MagicMock, patch
+from urllib.parse import quote
 
 import frappe
 import jwt
@@ -289,7 +290,9 @@ def _token(key: rsa.RSAPrivateKey, **claims: Any) -> str:
 		"exp": now + timedelta(minutes=5),
 	}
 	payload.update(claims)
-	return jwt.encode(payload, key, algorithm="RS256")
+	# A claim set to None is left out.
+	claimed = {name: value for name, value in payload.items() if value is not None}
+	return jwt.encode(claimed, key, algorithm="RS256")
 
 
 def _unsigned_token(payload: dict[str, Any]) -> str:
@@ -321,6 +324,7 @@ def _settings(**values: Any) -> JWTAuthSettings:
 		{
 			"enabled": 1,
 			"enable_user_reg": 0,
+			"sign_in_mode": "Proxy",
 			"enable_login": 0,
 			"jwt_header": HEADER,
 			"jwks_url": JWKS_URL,
@@ -348,6 +352,9 @@ def _request(path: str = "/app", token: str | None = None, in_cookie: bool = Fal
 class JWTAuthTestCase(IntegrationTestCase):
 	"""Installs a JWTAuth on frappe.local with test settings, and puts frappe.local back afterwards."""
 
+	def _forget_jwks(self) -> None:
+		_cache().delete_value([f"jwt_auth_jwks:{JWKS_URL}", f"jwt_auth_jwks_fetched:{JWKS_URL}"])
+
 	def setUp(self) -> None:
 		super().setUp()
 		from jwt_bearer_auth.auth import JWTAuth
@@ -361,11 +368,13 @@ class JWTAuthTestCase(IntegrationTestCase):
 		frappe.local.login_manager = self.login_manager
 		frappe.local.jwt_auth = self.auth
 		frappe.local.request = _request()
-		self.jwks = patch("jwt_bearer_auth.auth.requests.get", return_value=_jwks_response(_jwks(self.key)))
+		self.jwks = patch("jwt_bearer_auth.oidc.requests.get", return_value=_jwks_response(_jwks(self.key)))
 		self.requests_get = self.jwks.start()
+		self._forget_jwks()
 
 	def tearDown(self) -> None:
 		self.jwks.stop()
+		self._forget_jwks()
 		frappe.local.session = self._saved_session
 		frappe.local.login_manager = self._saved_login_manager
 		frappe.flags.pop("jwt_logout_redirect", None)
@@ -407,10 +416,11 @@ class TestTokenValidation(JWTAuthTestCase):
 		self.assertFalse(self.auth.is_valid_token(token))
 
 	def test_missing_secret_rejects_every_token(self) -> None:
-		self.auth.settings.jwt_private_secret = ""
-		token = _token(self.key)
-		self.assertFalse(self.auth.is_valid_token(token))
-		self.requests_get.assert_not_called()
+		with patch.object(type(self.auth.settings), "get_password", return_value=None):
+			self.auth.settings.jwt_private_secret = ""
+			token = _token(self.key)
+			self.assertFalse(self.auth.is_valid_token(token))
+			self.requests_get.assert_not_called()
 
 	def test_unsigned_token_is_rejected(self) -> None:
 		token = _unsigned_token({"aud": AUDIENCE, "email": "x@example.com"})
@@ -498,6 +508,25 @@ class TestAuthHook(JWTAuthTestCase):
 			self.auth.auth()
 			self.assertIsNone(get_user(claim))
 		self.login_manager.login_as.assert_not_called()
+
+	def test_administrators_address_is_not_registered_again(self) -> None:
+		self.auth.settings.enable_user_reg = 1
+		self.auth.claims = {"email": frappe.db.get_value("User", "Administrator", "email")}
+		self.assertIsNone(self.auth.auth())
+		self.login_manager.login_as.assert_not_called()
+
+	def test_user_registered_by_another_request_meanwhile(self) -> None:
+		self.auth.settings.enable_user_reg = 1
+		for error in (frappe.DuplicateEntryError, frappe.UniqueValidationError, frappe.QueryDeadlockError):
+			self.login_manager.login_as.reset_mock()
+			self.auth.claims = {"email": f"{random_string(10).lower()}@example.com"}
+			with (
+				patch.object(self.auth, "register_user", side_effect=[error, "the-user"]),
+				patch.object(frappe.db, "rollback") as rollback,
+			):
+				self.assertEqual(self.auth.auth(), "the-user")
+			rollback.assert_called_once_with()
+			self.login_manager.login_as.assert_called_once_with("the-user")
 
 	def test_validate_auth_ignores_an_invalid_token(self) -> None:
 		from jwt_bearer_auth.auth import validate_auth
@@ -594,11 +623,13 @@ class TestURLs(JWTAuthTestCase):
 		self.auth.settings.redirect_param = None
 		self.assertEqual(self.auth.get_login_url("a"), LOGIN_URL)
 
-	def test_logout_url_carries_the_current_url(self) -> None:
-		frappe.local.request = _request(path="/app")
-		self.assertEqual(
-			self.auth.get_logout_url(), f"{LOGOUT_URL}?redirect_url=https://site.example.com/app"
-		)
+	def test_logout_url_returns_to_the_home_page(self) -> None:
+		home = quote(f"{frappe.utils.get_url().rstrip('/')}/", safe="")
+		self.assertEqual(self.auth.get_logout_url(), f"{LOGOUT_URL}?redirect_url={home}")
+
+	def test_logout_url_appends_to_an_existing_query(self) -> None:
+		self.auth.settings.logout_url = f"{LOGOUT_URL}?team=x"
+		self.assertTrue(str(self.auth.get_logout_url()).startswith(f"{LOGOUT_URL}?team=x&redirect_url="))
 
 
 class TestLogout(JWTAuthTestCase):
@@ -640,6 +671,23 @@ class TestLogout(JWTAuthTestCase):
 		on_logout()
 
 		self.assertTrue(frappe.flags["jwt_logout_redirect"].startswith(LOGOUT_URL))
+
+	def test_logout_stays_on_the_site_when_disabled(self) -> None:
+		from jwt_bearer_auth.auth import on_logout
+
+		self.auth.settings.enabled = 0
+		on_logout()
+
+		self.assertNotIn("jwt_logout_redirect", frappe.flags)
+
+	def test_desk_logout_answers_its_own_call(self) -> None:
+		"""The desk follows the address itself, so the background call must not be redirected."""
+		from jwt_bearer_auth.auth import jwt_logout, on_logout
+
+		self.login_manager.logout.side_effect = on_logout
+		jwt_logout()
+
+		self.assertNotIn("jwt_logout_redirect", frappe.flags)
 
 
 class TestHandleRedirects(JWTAuthTestCase):

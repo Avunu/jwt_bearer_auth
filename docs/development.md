@@ -3,7 +3,7 @@ title: Develop JWT Bearer Authentication
 description: Set up the dev shell, run the tests and checks, see how CI and releases work, and follow a request through the app's code.
 nav_title: Development
 order: 9
-updated: 2026-12-26
+updated: 2026-12-31
 ---
 
 This page is for people changing the app. The managed files, the CI gates and the release flow it shares with the other Avunu apps are described once in the [app standards](https://docs.avunu.net/frappe-nix/docs/app-standards/); this page covers what is specific to this repository.
@@ -35,6 +35,7 @@ The tests are Frappe integration tests:
 | File                                             | What it covers                                                                                             |
 | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
 | `jwt_bearer_auth/test_auth.py`                   | Token validation, the guest checks, user lookup and registration, the login and logout URLs, the redirects |
+| `jwt_bearer_auth/test_oidc.py`                   | The OpenID Connect sign-in against a stand-in provider, the refused ones included, and the settings        |
 | `jwt_bearer_auth/jwt_auth/hooks/test_contact.py` | Copying Contact changes to the user and renaming `[Change Me]` Contacts                                    |
 | `jwt_bearer_auth/test_demo.py`                   | The demo data                                                                                              |
 
@@ -61,6 +62,7 @@ Commits follow Conventional Commits. release-please, run by `release.yml` on `ve
 | Path                                                  | What it holds                                                                                                      |
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | `jwt_bearer_auth/auth.py`                             | The `JWTAuth` class (token reading, validation, user lookup, registration, URLs), the hooks and the logout methods |
+| `jwt_bearer_auth/oidc.py`                             | The OpenID Connect provider: discovery, keys, token checks, and the sign-in flow                                   |
 | `jwt_bearer_auth/jwt_auth/hooks/contact.py`           | The Contact `on_update` handler                                                                                    |
 | `jwt_bearer_auth/jwt_auth/doctype/jwt_auth_settings/` | The **JWT Auth Settings** single doctype                                                                           |
 | `jwt_bearer_auth/public/js/app.bundle.ts`             | The desk bundle that replaces the desk's logout                                                                    |
@@ -70,9 +72,17 @@ Commits follow Conventional Commits. release-please, run by `release.yml` on `ve
 
 1. Frappe's `validate_auth` runs its own API key and OAuth checks, then every `auth_hooks` entry. The app's `validate_auth` builds a `SessionJWTAuth`, which keeps one `JWTAuth` on `frappe.local` for the rest of the request. `JWTAuth` reads **JWT Auth Settings** with `frappe.get_cached_doc`.
 2. `can_auth` stops unless the session is a guest, **Enable JWT User Auth** is on, no logout is under way (`frappe.flags.jwt_logout_redirect`) and a token is found in the cookie, then the header, named in **JWT Cookie/Header**.
-3. `is_valid_token` reads the audience from **JWT Private Secret** with `get_password`, fetches the JWKS with `requests` (10-second timeout), turns each key into an RSA public key with PyJWT's `RSAAlgorithm.from_jwk`, and calls `jwt.decode` with each one, `algorithms=["RS256"]` and that audience, until one succeeds. The decoded claims are kept on the object.
+3. `is_valid_token` reads the audience from **JWT Private Secret** with `get_password` and passes the token to `oidc.verify_token`, which takes the JWKS from the cache or fetches it with `requests`, and calls `jwt.decode` with each signing key until one succeeds. The decoded claims are kept on the object.
 4. `auth` takes the `email` claim and calls `frappe.local.login_manager.login_as` for the User with that email (never Administrator or Guest), then for the user of the first Contact whose Contact Email matches, and otherwise, with registration on, calls `register_user` first.
 5. `register_user` inserts the User with `ignore_permissions`, links the Contact, and sets `frappe.local.flags.commit` so that Frappe commits at the end of the request, which it would otherwise roll back for a GET. When the user must complete their profile, the target `/update-profile/<USER_ID>/edit` goes into the session data as `jwt_auth_redirect`, and the requested path into the cache as `jwt_original_location_<USER_ID>`.
+
+### An OpenID Connect sign-in
+
+`oidc.py` holds the protocol and knows nothing about users; `auth.py` has the endpoints and decides who is logged in.
+
+1. `handle_redirects` (for `/login`) or the `login` endpoint calls `oidc.start_sign_in`. It keeps the nonce, the PKCE verifier and the page to return to in the cache under a random `state`, with the hash of a cookie that only this browser holds.
+2. The `callback` endpoint calls `oidc.finish_sign_in`, which takes that record, once, checks the cookie, exchanges the code, verifies the ID token and the email, and returns the claims.
+3. `JWTAuth.log_in` runs the same `auth` as the Proxy mode. Frappe's `redirect_post_login` sends the browser on.
 
 ### After the request
 
@@ -85,7 +95,7 @@ Commits follow Conventional Commits. release-please, run by `release.yml` on `ve
 
 ### Logout
 
-`on_logout`, the hook Frappe calls from `LoginManager.logout`, stores `get_logout_url()` in `frappe.flags.jwt_logout_redirect`. `web_logout` and `jwt_logout` call `logout` themselves and also answer with an address: a Frappe redirect response for `web_logout`, and `{"redirect_url": ...}` for `jwt_logout`, which `app.bundle.ts` follows after replacing `frappe.Application.prototype.logout`. The prototype is replaced when the bundle loads, before Frappe creates `frappe.app`, so no polling is needed. Because `logout` runs the `on_logout` hook in the same request, `jwt_logout_redirect` is set for both methods, and `handle_redirects` turns their response into a 302 to the **Logout URL**: the `web_logout` redirect is replaced by that address, and the JSON answer of `jwt_logout` never reaches `app.bundle.ts`, whose XHR follows the 302 instead.
+`on_logout`, the hook Frappe calls from `LoginManager.logout`, stores `get_logout_url()` in `frappe.flags.jwt_logout_redirect`, and `handle_redirects` turns the response into a 302 to it. `web_logout` and `jwt_logout` call `logout` themselves. `jwt_logout` takes the flag away again and answers `{"redirect_url": ...}`, because the desk calls it in the background: `app.bundle.ts`, which replaces `frappe.Application.prototype.logout`, opens that address in the page.
 
 ### Contact sync
 
