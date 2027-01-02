@@ -164,11 +164,11 @@
     "frappe": {
       "flake": false,
       "locked": {
-        "lastModified": 1793791772,
-        "narHash": "sha256-+na0MaHFDSvK5mQE/OXcAWrOpaHp28yQH7DuS75P1UI=",
+        "lastModified": 1797933706,
+        "narHash": "sha256-BXOLJnD81KnhxojkeiRru2zjDS7Gs9d8Y+gZWpiVDnw=",
         "owner": "frappe",
         "repo": "frappe",
-        "rev": "3d1284c5fdb52207a516a49bbf2fd186cb43b3ab",
+        "rev": "1e59ebb8121933131de8bea83d58e8e6c80ac43b",
         "type": "github"
       },
       "original": {
