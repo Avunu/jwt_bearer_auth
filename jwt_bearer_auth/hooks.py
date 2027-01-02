@@ -35,7 +35,7 @@ doc_events = {
 website_context = {
 	"post_login": [
 		{"label": "My Account", "url": "/me"},
-		{"label": "Log out", "url": "/?cmd=jwt_bearer_auth.auth.web_logout"},
+		{"label": "Log out", "url": "/api/method/jwt_bearer_auth.auth.web_logout"},
 	]
 }
 

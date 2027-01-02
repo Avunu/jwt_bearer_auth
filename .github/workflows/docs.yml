@@ -21,6 +21,6 @@ jobs:
   docs:
     permissions:
       contents: read # checkout
-    uses: Avunu/site-docs/.github/workflows/check-docs.yml@d3a5f272bccb8342614dc8894731ddd09948fb26 # v0.4.2
+    uses: Avunu/site-docs/.github/workflows/check-docs.yml@24f3e75efb37c1a4d23fcc56057a49c43052227f # v0.8.0
     with:
       path: jwt-bearer-auth
